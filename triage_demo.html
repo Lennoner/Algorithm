@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>상담 개입 우선순위 — 라이브 데모 · 알고있음</title>
+<link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+<style>
+:root{
+  --ink:#0A0A0A; --char:#2B2B2B; --slate:#525252; --steel:#737373; --stone:#A3A3A3;
+  --hair:#E4E4E2; --hairs:#EFEFED; --surf:#F5F5F4; --soft:#FAFAF9; --white:#FFFFFF;
+  --pine:#0E7C66; --pined:#0A5C4C; --coral:#FF5A4D; --purple:#6C4CF1; --amber2:#D99A2B;
+  --magenta:#E5448C; --green:#1B7A43; --coralbg:#FDEEEC;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  font-family:"Pretendard","Pretendard Variable",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  color:var(--char); background:var(--soft); line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+
+/* header */
+header{padding:34px 0 0}
+.eyebrow{font-size:13px;font-weight:700;color:var(--ink)}
+.kicker{font-size:11px;font-weight:700;color:var(--steel);letter-spacing:2px;margin-top:26px}
+h1{font-size:34px;font-weight:800;color:var(--ink);letter-spacing:-1px;margin-top:8px;line-height:1.15}
+.sub{font-size:15px;color:var(--slate);margin-top:10px;max-width:760px}
+.hairline{height:1px;background:var(--hair);margin:24px 0}
+
+/* tabs */
+.tabs{display:inline-flex;gap:6px;background:var(--surf);border-radius:999px;padding:5px;margin-bottom:26px}
+.tab{border:none;background:transparent;font-family:inherit;font-size:14px;font-weight:600;color:var(--steel);
+  padding:10px 22px;border-radius:999px;cursor:pointer;transition:all .15s}
+.tab.active{background:var(--ink);color:#fff}
+
+.panel{display:none}
+.panel.active{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* layout grid */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+@media(max-width:880px){.grid{grid-template-columns:1fr}}
+
+.card{background:var(--white);border:1px solid var(--hair);border-radius:16px;padding:24px}
+.card h2{font-size:17px;font-weight:700;color:var(--ink);margin-bottom:4px}
+.card .note{font-size:12.5px;color:var(--steel);margin-bottom:20px}
+
+/* score inputs */
+.inputrow{margin-bottom:22px}
+.inputrow:last-child{margin-bottom:0}
+.lbl{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:9px}
+.lbl .name{font-size:14px;font-weight:700;color:var(--ink)}
+.lbl .name span{font-weight:500;color:var(--steel);font-size:12px;margin-left:4px}
+.lbl .val{font-size:22px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+.lbl .val small{font-size:13px;color:var(--stone);font-weight:600}
+input[type=range]{width:100%;height:6px;border-radius:999px;appearance:none;-webkit-appearance:none;
+  background:var(--hair);outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;
+  background:var(--accent,#0E7C66);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.18);cursor:pointer}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--accent,#0E7C66);
+  border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.18);cursor:pointer}
+
+/* Q9 segmented */
+.seg{display:flex;gap:8px;margin-top:6px}
+.seg button{flex:1;font-family:inherit;font-size:13px;font-weight:600;padding:12px 4px;border-radius:10px;
+  border:1px solid var(--hair);background:#fff;color:var(--slate);cursor:pointer;transition:all .12s;line-height:1.3}
+.seg button small{display:block;font-size:10.5px;font-weight:500;color:var(--stone);margin-top:2px}
+.seg button.on{border-color:var(--coral);background:var(--coralbg);color:var(--coral)}
+.seg button.on small{color:var(--coral)}
+.q9hint{font-size:11.5px;color:var(--steel);margin-top:9px}
+
+/* result */
+#resultA{position:sticky;top:20px}
+.verdict{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.dot{width:46px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center;
+  font-weight:800;font-size:19px;color:#fff;flex:none}
+.verdict .vt{font-size:21px;font-weight:800;color:var(--ink);line-height:1.2}
+.verdict .vs{font-size:12.5px;color:var(--steel);margin-top:2px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;
+  padding:5px 13px;border-radius:999px}
+
+.scoreblock{background:var(--surf);border-radius:14px;padding:18px 20px;margin-bottom:18px}
+.scoreblock .sc{font-size:38px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1}
+.scoreblock .sf{font-size:12.5px;color:var(--steel);margin-top:8px;font-variant-numeric:tabular-nums}
+
+.gauge{margin-bottom:14px}
+.gauge .gl{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px}
+.gauge .gl b{color:var(--ink);font-weight:700}
+.gauge .gl .lev{font-weight:700}
+.track{position:relative;height:9px;border-radius:999px;background:var(--hairs);overflow:visible}
+.fill{height:100%;border-radius:999px;transition:width .3s}
+.cut{position:absolute;top:-3px;width:2px;height:15px;background:var(--ink);border-radius:2px}
+.cut::after{content:"컷오프";position:absolute;top:-14px;left:50%;transform:translateX(-50%);
+  font-size:8.5px;color:var(--steel);white-space:nowrap;font-weight:600}
+
+.why{background:var(--soft);border:1px solid var(--hairs);border-radius:12px;padding:15px 17px;font-size:13px;
+  color:var(--slate);line-height:1.6;margin-top:4px}
+.why b{color:var(--ink)}
+.rules{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+
+.cohort{display:flex;align-items:baseline;gap:10px;margin-top:16px;padding-top:16px;border-top:1px solid var(--hairs)}
+.cohort .cp{font-size:30px;font-weight:800;color:var(--pine);font-variant-numeric:tabular-nums;line-height:1}
+.cohort .cl{font-size:12.5px;color:var(--slate)}
+
+/* crisis banner */
+.crisis{display:none;background:var(--coralbg);border:1px solid #F6C7C2;border-radius:14px;padding:16px 18px;margin-bottom:18px}
+.crisis.show{display:block}
+.crisis .ct{font-size:13.5px;font-weight:700;color:var(--coral);margin-bottom:6px}
+.crisis .cb{font-size:12.5px;color:var(--char);line-height:1.6}
+.crisis .cb b{color:var(--ink)}
+
+/* questionnaire */
+.qmeta{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;flex-wrap:wrap;gap:10px}
+.qmeta .qtitle{font-size:17px;font-weight:700;color:var(--ink)}
+.qmeta .qprog{font-size:13px;font-weight:600;color:var(--steel)}
+.progbar{height:6px;border-radius:999px;background:var(--hair);overflow:hidden;margin-bottom:24px}
+.progbar i{display:block;height:100%;background:var(--pine);width:0;border-radius:999px;transition:width .25s}
+.qsec{margin-bottom:8px}
+.qsec h3{font-size:14px;font-weight:800;color:var(--ink);margin:22px 0 4px;display:flex;align-items:center;gap:9px}
+.qsec h3 .tag{font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px;color:#fff}
+.qsec .qdesc{font-size:12px;color:var(--steel);margin-bottom:14px}
+.qitem{padding:14px 0;border-bottom:1px solid var(--hairs)}
+.qitem .qt{font-size:13.5px;color:var(--char);margin-bottom:11px;line-height:1.45}
+.qitem .qt .qn{font-weight:700;color:var(--ink);margin-right:7px}
+.qopts{display:flex;gap:6px}
+.qopts button{flex:1;font-family:inherit;font-size:12px;font-weight:600;padding:10px 3px;border-radius:9px;
+  border:1px solid var(--hair);background:#fff;color:var(--slate);cursor:pointer;transition:all .1s;line-height:1.25}
+.qopts button .on{font-size:14px;display:block}
+.qopts button.sel{border-color:var(--pine);background:#E6F4F0;color:var(--pined)}
+.qfoot{display:flex;gap:12px;align-items:center;margin-top:26px;flex-wrap:wrap}
+.btn{font-family:inherit;font-size:14px;font-weight:700;padding:13px 26px;border-radius:999px;border:none;cursor:pointer;transition:all .15s}
+.btn.primary{background:var(--ink);color:#fff}
+.btn.primary:disabled{background:var(--hair);color:var(--stone);cursor:not-allowed}
+.btn.ghost{background:#fff;border:1px solid var(--hair);color:var(--ink)}
+.qwarn{font-size:12px;color:var(--steel)}
+
+footer{margin:48px 0 40px}
+footer .disc{font-size:12px;color:var(--steel);line-height:1.6;background:var(--surf);border-radius:14px;padding:18px 20px}
+footer .disc b{color:var(--ink)}
+footer .credit{display:flex;justify-content:space-between;font-size:11.5px;color:var(--stone);margin-top:16px;flex-wrap:wrap;gap:8px}
+
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">알고있음</div>
+    <div class="kicker">COUNSELING TRIAGE · LIVE DEMO · AIE33002</div>
+    <h1>상담 개입 우선순위 — 라이브 데모</h1>
+    <p class="sub">우울(PHQ-9)·불안(GAD-7)·스트레스(PSS-10) 점수를 넣으면 고위험군 분류와 우선순위가 즉시 계산됩니다.
+       발표용 데모와 동일한 규칙·가중치를 사용하며, 결과는 2,028명 코호트 기준으로 위치를 보여줍니다.</p>
+    <div class="hairline"></div>
+    <div class="tabs">
+      <button class="tab active" data-tab="A">점수 직접 입력</button>
+      <button class="tab" data-tab="B">설문으로 검사</button>
+    </div>
+  </header>
+
+  <!-- ════════ MODE A : 점수 입력 ════════ -->
+  <section class="panel active" id="panelA">
+    <div class="grid">
+      <div class="card">
+        <h2>척도 점수 입력</h2>
+        <p class="note">총점을 직접 입력하거나 슬라이더로 조절하세요. 결과는 오른쪽에서 실시간으로 갱신됩니다.</p>
+
+        <div class="inputrow" style="--accent:#0E7C66">
+          <div class="lbl"><span class="name">PHQ-9 <span>우울</span></span>
+            <span class="val"><span id="phqv">12</span><small> / 27</small></span></div>
+          <input type="range" id="phq" min="0" max="27" value="12">
+        </div>
+        <div class="inputrow" style="--accent:#6C4CF1">
+          <div class="lbl"><span class="name">GAD-7 <span>불안</span></span>
+            <span class="val"><span id="gadv">10</span><small> / 21</small></span></div>
+          <input type="range" id="gad" min="0" max="21" value="10">
+        </div>
+        <div class="inputrow" style="--accent:#D99A2B">
+          <div class="lbl"><span class="name">PSS-10 <span>스트레스</span></span>
+            <span class="val"><span id="pssv">22</span><small> / 40</small></span></div>
+          <input type="range" id="pss" min="0" max="40" value="22">
+        </div>
+
+        <div class="hairline" style="margin:22px 0 16px"></div>
+        <div class="lbl" style="margin-bottom:0">
+          <span class="name">PHQ-9 9번 · 자살/자해 사고 <span>안전 신호</span></span>
+        </div>
+        <div class="seg" id="q9seg">
+          <button data-v="0" class="on">0<small>전혀 없음</small></button>
+          <button data-v="1">1<small>며칠</small></button>
+          <button data-v="2">2<small>절반 이상</small></button>
+          <button data-v="3">3<small>거의 매일</small></button>
+        </div>
+        <p class="q9hint">이 문항이 <b>3(거의 매일)</b>이면 총점과 무관하게 <b>최우선</b>으로 분류됩니다 (안전 오버라이드).</p>
+      </div>
+
+      <div class="card" id="resultA"><!-- JS renders --></div>
+    </div>
+  </section>
+
+  <!-- ════════ MODE B : 설문 검사 ════════ -->
+  <section class="panel" id="panelB">
+    <div class="card">
+      <div class="qmeta">
+        <div class="qtitle">학업 정신건강 자가검사 (26문항)</div>
+        <div class="qprog"><span id="qdone">0</span> / 26 응답</div>
+      </div>
+      <div class="progbar"><i id="qfill"></i></div>
+      <div id="qbody"></div>
+      <div class="qfoot">
+        <button class="btn primary" id="qsubmit" disabled>결과 보기</button>
+        <button class="btn ghost" id="qreset">초기화</button>
+        <span class="qwarn">모든 문항에 응답하면 결과가 활성화됩니다.</span>
+      </div>
+    </div>
+    <div class="card" id="resultB" style="margin-top:24px;display:none"></div>
+  </section>
+
+  <footer>
+    <div class="disc">
+      <b>안내</b> · 이 도구는 연구·교육용 데모이며 <b>선별(screening) 도구이지 진단이 아닙니다.</b>
+      사용된 데이터는 학업 맥락의 공개 데이터셋(MHP, 방글라데시 15개 대학)이며, 컷오프·가중치는 발표 모델과 동일합니다.
+      실제 정신건강 판단은 전문가 상담을 통해 이루어져야 합니다.
+    </div>
+    <div class="credit">
+      <span>Team 알고있음 · 유하종 · 김성연 · 이온유</span>
+      <span>고위험군 기준: 2개 척도 이상 초과 또는 Q9=3 · 가중 총점 0.37·PHQ + 0.47·GAD + 0.25·PSS</span>
+    </div>
+  </footer>
+</div>
+
+<script>
+const COHORT={"N":2028,"highRisk":821,"top":399,"general":1207,"q9Scores":[29.86,29.86,29.61,29.49,29.24,29.24,29.11,29.11,29.11,28.86,28.86,28.86,28.75,28.75,28.75,28.62,28.62,28.61,28.5,28.45,28.45,28.45,28.42,28.37,28.36,28.25,28.25,28.24,28.2,28.13,28.11,27.91,27.87,27.86,27.78,27.75,27.75,27.75,27.75,27.74,27.7,27.66,27.64,27.63,27.61,27.61,27.61,27.5,27.45,27.37,27.28,27.24,27.18,27.16,27.14,27.13,27.12,27.08,27.03,27.02,26.94,26.89,26.78,26.78,26.76,26.75,26.74,26.74,26.62,26.62,26.61,26.59,26.59,26.56,26.53,26.52,26.44,26.44,26.43,26.41,26.37,26.37,26.36,26.36,26.36,26.36,26.36,26.33,26.26,26.25,26.23,26.2,26.19,26.14,26.11,26.1,26.06,26.03,26.02,25.98,25.9,25.89,25.88,25.87,25.86,25.86,25.86,25.86,25.86,25.86,25.86,25.86,25.86,25.86,25.86,25.84,25.63,25.63,25.63,25.62,25.61,25.54,25.53,25.5,25.5,25.5,25.49,25.49,25.49,25.45,25.4,25.4,25.38,25.37,25.37,25.36,25.33,25.29,25.29,25.24,25.24,25.24,25.24,25.2,25.17,25.17,25.17,25.15,25.12,25.12,25.12,25.11,25.11,25.06,25.0,25.0,24.99,24.96,24.96,24.94,24.92,24.86,24.82,24.8,24.8,24.78,24.77,24.69,24.69,24.67,24.64,24.63,24.61,24.61,24.58,24.56,24.54,24.52,24.52,24.52,24.51,24.49,24.43,24.42,24.39,24.36,24.35,24.34,24.34,24.34,24.33,24.3,24.28,24.24,24.22,24.16,24.15,24.12,24.11,24.1,24.1,24.09,24.05,24.03,24.03,23.97,23.92,23.91,23.88,23.85,23.84,23.82,23.81,23.75,23.73,23.67,23.67,23.65,23.64,23.64,23.62,23.51,23.5,23.5,23.45,23.44,23.38,23.38,23.36,23.34,23.34,23.34,23.33,23.26,23.23,23.22,23.22,23.19,23.13,23.06,23.04,22.96,22.95,22.84,22.83,22.82,22.81,22.78,22.75,22.7,22.7,22.66,22.66,22.6,22.6,22.6,22.59,22.59,22.55,22.54,22.5,22.42,22.4,22.39,22.39,22.39,22.38,22.36,22.36,22.35,22.31,22.28,22.13,22.08,22.02,21.98,21.9,21.85,21.77,21.7,21.7,21.61,21.59,21.59,21.58,21.56,21.52,21.52,21.49,21.48,21.47,21.47,21.45,21.42,21.4,21.4,21.38,21.36,21.29,21.27,21.26,21.19,21.13,21.13,21.11,21.06,20.99,20.96,20.92,20.89,20.82,20.77,20.75,20.73,20.71,20.71,20.69,20.59,20.5,20.5,20.48,20.29,20.25,20.2,20.19,20.15,20.09,20.05,20.0,19.96,19.9,19.85,19.79,19.76,19.76,19.73,19.73,19.7,19.68,19.65,19.63,19.59,19.59,19.57,19.53,19.45,19.35,19.26,19.25,19.23,19.21,19.2,19.17,19.13,19.02,18.85,18.84,18.65,18.65,18.65,18.6,18.6,18.44,18.35,18.23,18.14,18.14,17.97,17.96,17.92,17.62,17.61,17.52,17.31,17.22,17.17,17.01,16.81,16.56,16.49,16.14,16.12,16.12,16.07,15.99,15.93,15.68,15.65,15.42,15.39,15.37,15.03,14.14,13.88,13.23,12.56,12.43,12.29,8.58],"hrScores":[29.49,28.5,28.49,28.13,27.74,27.63,27.62,27.51,27.51,27.25,27.14,26.91,26.89,26.88,26.78,26.74,26.64,26.63,26.35,26.35,26.26,26.18,26.18,26.16,26.1,26.04,26.03,26.01,26.01,25.9,25.88,25.8,25.79,25.77,25.77,25.77,25.77,25.72,25.63,25.59,25.53,25.52,25.5,25.48,25.45,25.42,25.29,25.23,25.15,25.13,25.13,25.06,25.05,25.02,24.98,24.95,24.92,24.9,24.87,24.83,24.82,24.81,24.81,24.79,24.79,24.78,24.76,24.73,24.68,24.68,24.65,24.65,24.64,24.57,24.56,24.56,24.52,24.51,24.47,24.44,24.43,24.41,24.4,24.39,24.39,24.33,24.31,24.26,24.26,24.24,24.2,24.13,24.04,24.02,24.01,23.98,23.98,23.97,23.94,23.93,23.88,23.81,23.81,23.8,23.79,23.73,23.73,23.7,23.68,23.66,23.65,23.58,23.54,23.51,23.5,23.4,23.4,23.38,23.32,23.32,23.32,23.28,23.28,23.27,23.26,23.19,23.18,23.18,23.17,23.14,23.11,23.11,23.1,23.07,23.07,23.07,23.07,23.06,23.05,23.02,23.0,22.98,22.97,22.93,22.91,22.9,22.89,22.88,22.88,22.85,22.85,22.83,22.82,22.82,22.81,22.8,22.79,22.75,22.75,22.75,22.74,22.71,22.67,22.67,22.65,22.62,22.62,22.57,22.57,22.53,22.53,22.52,22.52,22.49,22.47,22.47,22.38,22.37,22.35,22.34,22.34,22.32,22.31,22.3,22.3,22.3,22.27,22.27,22.26,22.22,22.21,22.19,22.18,22.18,22.16,22.15,22.1,22.08,22.05,22.04,22.03,22.02,22.0,21.99,21.97,21.96,21.95,21.89,21.83,21.8,21.8,21.79,21.78,21.78,21.77,21.71,21.7,21.69,21.68,21.65,21.63,21.59,21.55,21.51,21.51,21.5,21.5,21.49,21.47,21.45,21.45,21.42,21.42,21.4,21.39,21.36,21.36,21.31,21.29,21.29,21.29,21.23,21.23,21.2,21.17,21.15,21.13,21.13,21.13,21.13,21.09,21.09,21.06,21.06,21.06,21.02,20.98,20.94,20.89,20.86,20.86,20.85,20.83,20.82,20.82,20.79,20.78,20.77,20.77,20.74,20.7,20.68,20.68,20.66,20.63,20.63,20.63,20.63,20.6,20.58,20.57,20.57,20.54,20.53,20.52,20.52,20.49,20.47,20.46,20.46,20.46,20.43,20.42,20.41,20.4,20.37,20.35,20.29,20.27,20.2,20.2,20.19,20.18,20.18,20.17,20.17,20.13,20.1,20.05,20.02,20.01,20.0,20.0,19.99,19.96,19.95,19.95,19.95,19.93,19.93,19.93,19.93,19.91,19.83,19.83,19.82,19.8,19.72,19.71,19.7,19.69,19.68,19.67,19.65,19.65,19.65,19.63,19.63,19.59,19.57,19.56,19.56,19.55,19.52,19.52,19.5,19.5,19.48,19.44,19.43,19.43,19.4,19.38,19.35,19.33,19.32,19.32,19.3,19.29,19.25,19.23,19.19,19.19,19.18,19.18,19.15,19.15,19.13,19.12,19.09,19.09,19.05,18.96,18.94,18.94,18.88,18.88,18.87,18.85,18.83,18.81,18.81,18.78,18.74,18.74,18.74,18.71,18.69,18.69,18.66,18.6,18.59,18.59,18.52,18.47,18.47,18.46,18.44,18.37,18.36,18.35,18.34,18.32,18.22,18.22,18.19,18.12,18.1,18.1,18.1,18.09,18.02,17.97,17.95,17.89,17.84,17.75,17.64,17.6,17.6,17.53,16.78]};
+const ITEMS={"phq":["학업 등 무언가를 하는 데 흥미나 즐거움이 거의 없었다","기분이 가라앉거나, 우울하거나, 희망이 없다고 느꼈다","잠들기 어렵거나 자주 깼다, 또는 너무 많이 잤다","피곤하거나 기운이 거의 없다고 느꼈다","식욕이 없거나 너무 많이 먹었다","자신이 실패자라고 느끼거나, 자신·가족을 실망시켰다고 느꼈다","책을 읽거나 강의에 집중하기 어려웠다","남이 알아챌 만큼 행동·말이 느려졌다, 또는 반대로 안절부절못해 많이 움직였다","차라리 죽는 게 낫겠다고 생각하거나, 어떤 식으로든 자신을 해칠 생각을 했다"],"gad":["학업 압박으로 초조하거나 불안하거나 조마조마했다","학업에 대한 걱정을 멈추거나 조절할 수 없었다","학업 압박으로 긴장을 풀기 어려웠다","학업 때문에 쉽게 짜증 나거나 신경질이 났다","학업에 대해 지나치게 많이 걱정했다","안절부절못해 가만히 있기가 힘들었다","끔찍한 일이 일어날 것처럼 두려웠다"],"pss":["학업에서 예상치 못한 일로 당황한 적이 얼마나 있었나요?","학업에서 중요한 일을 통제할 수 없다고 느낀 적이 얼마나 있었나요?","학업 압박으로 신경이 곤두서고 스트레스를 받은 적이 얼마나 있었나요?","해야 할 학업을 감당할 수 없다고 느낀 적이 얼마나 있었나요?","학업 문제를 처리할 능력에 자신감을 느낀 적이 얼마나 있었나요?","학업이 뜻대로 풀린다고 느낀 적이 얼마나 있었나요?","학업·일상의 짜증나는 일들을 잘 다스린 적이 얼마나 있었나요?","학업 성과가 잘 되고 있다고 느낀 적이 얼마나 있었나요?","나쁜 성적 등 통제 밖의 일로 화가 난 적이 얼마나 있었나요?","학업의 어려움이 감당 못 할 만큼 쌓였다고 느낀 적이 얼마나 있었나요?"]};
+</script>
+<script>
+/* ───────── 공통: 채점·분류 엔진 (발표 모델과 동일) ───────── */
+function classify(phq, gad, pss, q9){
+  const phqFlag = phq>=15, gadFlag = gad>=15, pssFlag = pss>=27;
+  const nFlags = (phqFlag?1:0)+(gadFlag?1:0)+(pssFlag?1:0);
+  const highRisk = nFlags>=2 || q9===3;
+  const score = Math.round((0.37*phq + 0.47*gad + 0.25*pss)*100)/100;
+  let tier;
+  if(q9===3) tier="최우선";
+  else if(highRisk) tier="우선";
+  else tier="일반·모니터링";
+  return {phq,gad,pss,q9,phqFlag,gadFlag,pssFlag,nFlags,highRisk,score,tier};
+}
+function phqLevel(t){return t<=4?"정상":t<=9?"경미":t<=14?"중등도":t<=19?"중등도–심함":"심함"}
+function gadLevel(t){return t<=4?"정상":t<=9?"경미":t<=14?"중등도":"심함"}
+function pssLevel(t){return t<=13?"낮음":t<=26?"중간":"높음"}
+
+/* 코호트 백분위: arr는 내림차순 정렬된 점수 */
+function topPercent(score, arr){
+  if(!arr.length) return null;
+  let above=0; for(const v of arr){ if(v>score) above++; else break; }
+  return Math.max(1, Math.round((above/arr.length)*100));
+}
+
+/* ───────── 결과 렌더 ───────── */
+function renderResult(el, r, opts){
+  opts = opts||{};
+  const verdictColor = r.highRisk ? (r.q9===3?"var(--coral)":"var(--purple)") : "var(--steel)";
+  const verdictText  = r.highRisk ? "고위험군" : "일반·모니터링";
+  const verdictSub   = r.highRisk ? "상담 우선순위 큐에 포함" : "정기 모니터링 대상";
+  const dotLetter    = r.highRisk ? "!" : "✓";
+
+  // 발동 규칙 칩
+  let rules="";
+  if(r.nFlags>=2) rules += `<span class="pill" style="background:#E6F4F0;color:var(--pined)">2개 척도 이상 초과 (${r.nFlags}/3)</span>`;
+  if(r.q9===3)   rules += `<span class="pill" style="background:var(--coralbg);color:var(--coral)">자살사고 오버라이드 (Q9=3)</span>`;
+  if(!r.highRisk) rules += `<span class="pill" style="background:var(--surf);color:var(--steel)">고위험 기준 미충족</span>`;
+  const tierColor = r.tier==="최우선"?"var(--coral)":r.tier==="우선"?"var(--purple)":"var(--steel)";
+
+  // 게이지
+  function gauge(name, color, val, max, cut, level, flag){
+    const pc=Math.min(100,val/max*100), cp=cut/max*100;
+    return `<div class="gauge">
+      <div class="gl"><b>${name}</b>
+        <span><span class="lev" style="color:${flag?color:'var(--steel)'}">${level}</span>
+        <b style="margin-left:8px">${val}</b><span style="color:var(--stone)"> / ${max}</span></span></div>
+      <div class="track"><div class="fill" style="width:${pc}%;background:${color}"></div>
+        <div class="cut" style="left:${cp}%"></div></div></div>`;
+  }
+
+  // 코호트 위치
+  let cohortHtml="";
+  if(r.q9===3){
+    const p=topPercent(r.score, COHORT.q9Scores);
+    cohortHtml=`<div class="cohort"><span class="cp">상위 ${p}%</span>
+      <span class="cl">최우선 그룹 ${COHORT.top}명 중 위치<br>(자살사고 Q9=3 학생들)</span></div>`;
+  } else if(r.highRisk){
+    const p=topPercent(r.score, COHORT.hrScores);
+    cohortHtml=`<div class="cohort"><span class="cp">상위 ${p}%</span>
+      <span class="cl">고위험 우선군 ${COHORT.highRisk-COHORT.top}명 중 위치<br>(Q9&lt;3 고위험 학생들)</span></div>`;
+  } else {
+    cohortHtml=`<div class="cohort"><span class="cp" style="color:var(--steel)">—</span>
+      <span class="cl">고위험군(${COHORT.highRisk}명)에 포함되지 않음<br>정기 모니터링 대상 ${COHORT.general}명에 해당</span></div>`;
+  }
+
+  // 왜 이 결과인가
+  let why;
+  if(r.q9===3){
+    why=`자살사고 문항이 <b>3점(거의 매일)</b>입니다. 합산 점수와 <b>무관하게 최우선</b>으로 고정됩니다 — 평균적 위험을 보는 총점과 달리, 단일 문항은 급성 위험을 포착하기 때문입니다.`;
+  } else if(r.nFlags>=2){
+    why=`세 척도 중 <b>${r.nFlags}개</b>가 컷오프를 초과했습니다(공존이환). 여러 영역에서 동시에 신호가 오는 것은 더 강한 임상 신호이므로 고위험군으로 분류됩니다. 큐 내 순서는 가중 총점 <b>${r.score}</b>으로 정해집니다.`;
+  } else {
+    const need=2-r.nFlags;
+    why=`컷오프를 초과한 척도가 <b>${r.nFlags}개</b>입니다. 고위험 기준(2개 이상)에 ${need}개 부족하고 자살사고 신호(Q9=3)도 없어 일반·모니터링으로 분류됩니다.`;
+  }
+
+  el.innerHTML = `
+    ${ r.q9>=1 ? `<div class="crisis show"><div class="ct">잠깐, 혼자 견디지 않아도 됩니다</div>
+      <div class="cb">자살·자해 관련 문항에 응답하셨습니다. 지금 힘들다면 24시간 도움을 받을 수 있습니다.<br>
+      <b>자살예방 상담전화 ☎ 109</b> · <b>정신건강 상담전화 ☎ 1577-0199</b></div></div>` : `` }
+    <div class="verdict">
+      <div class="dot" style="background:${verdictColor}">${dotLetter}</div>
+      <div><div class="vt">${verdictText}</div><div class="vs">${verdictSub}</div></div>
+      <div style="margin-left:auto"><span class="pill" style="background:${tierColor};color:#fff">${r.tier}</span></div>
+    </div>
+    <div class="rules">${rules}</div>
+    <div class="scoreblock">
+      <div class="sc">${r.score}</div>
+      <div class="sf">우선순위 점수 = 0.37 × ${r.phq} + 0.47 × ${r.gad} + 0.25 × ${r.pss}</div>
+    </div>
+    ${gauge("PHQ-9 우울","var(--pine)",r.phq,27,15,phqLevel(r.phq),r.phqFlag)}
+    ${gauge("GAD-7 불안","var(--purple)",r.gad,21,15,gadLevel(r.gad),r.gadFlag)}
+    ${gauge("PSS-10 스트레스","var(--amber2)",r.pss,40,27,pssLevel(r.pss),r.pssFlag)}
+    <div class="why">${ opts.totals ? `<b>검사 결과 총점</b> · 우울 ${r.phq} · 불안 ${r.gad} · 스트레스 ${r.pss} · Q9 ${r.q9}<br><br>`:`` }<b>왜 이 결과인가</b><br>${why}</div>
+    ${cohortHtml}`;
+}
+
+/* ───────── MODE A ───────── */
+const phqEl=document.getElementById('phq'), gadEl=document.getElementById('gad'), pssEl=document.getElementById('pss');
+let q9A=0;
+function updateA(){
+  document.getElementById('phqv').textContent=phqEl.value;
+  document.getElementById('gadv').textContent=gadEl.value;
+  document.getElementById('pssv').textContent=pssEl.value;
+  const r=classify(+phqEl.value,+gadEl.value,+pssEl.value,q9A);
+  renderResult(document.getElementById('resultA'), r);
+}
+[phqEl,gadEl,pssEl].forEach(e=>e.addEventListener('input',updateA));
+document.querySelectorAll('#q9seg button').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('#q9seg button').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on'); q9A=+b.dataset.v; updateA();
+  });
+});
+
+/* ───────── MODE B : 설문 ───────── */
+const SCALES=[
+  {key:'phq',name:'PHQ-9 · 우울',tag:'우울',color:'#0E7C66',n:9,max:3,
+   opts:['전혀 없음','며칠','절반 이상','거의 매일'],desc:'지난 학기 동안, 다음을 얼마나 자주 경험했나요?',rev:[]},
+  {key:'gad',name:'GAD-7 · 불안',tag:'불안',color:'#6C4CF1',n:7,max:3,
+   opts:['전혀 없음','며칠','절반 이상','거의 매일'],desc:'지난 학기 동안, 다음을 얼마나 자주 경험했나요?',rev:[]},
+  {key:'pss',name:'PSS-10 · 스트레스',tag:'스트레스',color:'#D99A2B',n:10,max:4,
+   opts:['전혀 없음','거의 없음','가끔','자주','매우 자주'],desc:'지난 학기 동안의 느낌에 가장 가까운 것을 고르세요.',rev:[5,6,7,8]},
+];
+const answers={phq:Array(9).fill(null),gad:Array(7).fill(null),pss:Array(10).fill(null)};
+const TOTALQ=26;
+
+function buildQ(){
+  const body=document.getElementById('qbody'); body.innerHTML='';
+  SCALES.forEach(sc=>{
+    const sec=document.createElement('div'); sec.className='qsec';
+    sec.innerHTML=`<h3><span class="tag" style="background:${sc.color}">${sc.tag}</span>${sc.name}</h3>
+      <div class="qdesc">${sc.desc}</div>`;
+    for(let i=0;i<sc.n;i++){
+      const it=document.createElement('div'); it.className='qitem';
+      const opts=sc.opts.map((o,v)=>`<button data-sc="${sc.key}" data-i="${i}" data-v="${v}">
+        <span class="on">${v}</span>${o}</button>`).join('');
+      it.innerHTML=`<div class="qt"><span class="qn">${i+1}.</span>${ITEMS[sc.key][i]}</div>
+        <div class="qopts">${opts}</div>`;
+      sec.appendChild(it);
+    }
+    body.appendChild(sec);
+  });
+  body.querySelectorAll('.qopts button').forEach(b=>{
+    b.addEventListener('click',()=>{
+      const sc=b.dataset.sc, i=+b.dataset.i, v=+b.dataset.v;
+      b.parentElement.querySelectorAll('button').forEach(x=>x.classList.remove('sel'));
+      b.classList.add('sel'); answers[sc][i]=v; refreshProg();
+    });
+  });
+}
+function refreshProg(){
+  let done=0; for(const k in answers) done+=answers[k].filter(x=>x!==null).length;
+  document.getElementById('qdone').textContent=done;
+  document.getElementById('qfill').style.width=(done/TOTALQ*100)+'%';
+  document.getElementById('qsubmit').disabled = done<TOTALQ;
+}
+function totalsFromAnswers(){
+  const phq=answers.phq.reduce((a,b)=>a+b,0);
+  const gad=answers.gad.reduce((a,b)=>a+b,0);
+  // PSS 역채점: 문항 5,6,7,8 (index 4,5,6,7) → 4 - x
+  const pssArr=answers.pss.map((v,idx)=>([4,5,6,7].includes(idx)?4-v:v));
+  const pss=pssArr.reduce((a,b)=>a+b,0);
+  const q9=answers.phq[8];
+  return {phq,gad,pss,q9};
+}
+document.getElementById('qsubmit').addEventListener('click',()=>{
+  const t=totalsFromAnswers();
+  const r=classify(t.phq,t.gad,t.pss,t.q9);
+  const box=document.getElementById('resultB');
+  box.style.display='block';
+  renderResult(box, r, {totals:true});
+  box.scrollIntoView({behavior:'smooth',block:'start'});
+});
+document.getElementById('qreset').addEventListener('click',()=>{
+  for(const k in answers) answers[k]=answers[k].map(()=>null);
+  document.querySelectorAll('.qopts button').forEach(x=>x.classList.remove('sel'));
+  document.getElementById('resultB').style.display='none';
+  refreshProg();
+  document.getElementById('panelB').scrollIntoView({behavior:'smooth',block:'start'});
+});
+
+/* ───────── 탭 ───────── */
+document.querySelectorAll('.tab').forEach(t=>{
+  t.addEventListener('click',()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    document.getElementById('panel'+t.dataset.tab).classList.add('active');
+  });
+});
+
+/* init */
+buildQ(); updateA();
+</script>
+</body>
+</html>
